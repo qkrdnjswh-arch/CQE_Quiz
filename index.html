@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CQE 모의시험</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1c2330;--mut:#5d6878;--line:#dde2e9;--acc:#c2410c;--acc2:#fff3ec;--ok:#15803d;--okbg:#e9f7ee;--bad:#b91c1c;--badbg:#fdeceb;--flag:#b45309}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b2129;--fg:#e6e9ee;--mut:#9aa5b4;--line:#2c3440;--acc:#fb923c;--acc2:#2a1d14;--ok:#4ade80;--okbg:#14261b;--bad:#f87171;--badbg:#2b1616;--flag:#fbbf24}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,"Malgun Gothic",sans-serif}
+main{max-width:920px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:1.5rem;margin:.2em 0 .1em}h2{font-size:1.15rem;margin:1.4em 0 .5em}
+.mut{color:var(--mut)}.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--acc)}button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:default}button.ch:disabled{opacity:1}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.mode h3{margin:0 0 4px;font-size:1.05rem}.mode p{margin:0 0 12px;font-size:.92rem}
+table{border-collapse:collapse;width:100%;font-size:.92rem}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.15rem}.timer.low{color:var(--bad)}
+.qtext{font-size:1.08rem;margin:4px 0 14px;white-space:pre-wrap}
+.ch{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;margin:6px 0;padding:10px 12px}
+.ch .k{font-weight:700;min-width:1.4em;color:var(--mut)}
+.ch.sel{border-color:var(--acc);background:var(--acc2)}.ch.ok{border-color:var(--ok);background:var(--okbg)}.ch.bad{border-color:var(--bad);background:var(--badbg)}
+.exp{border-left:3px solid var(--acc);padding:8px 12px;background:var(--acc2);border-radius:0 8px 8px 0;margin-top:12px}
+.nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px;margin-top:10px}
+.nav button{padding:4px 0;font-size:.8rem;border-radius:5px}.nav .ans{background:var(--acc2);border-color:var(--acc)}.nav .cur{outline:2px solid var(--fg)}.nav .fl{color:var(--flag);font-weight:700}
+.tag{display:inline-block;font-size:.78rem;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}
+.big{font-size:2.4rem;font-weight:800}.pass{color:var(--ok)}.fail{color:var(--bad)}
+textarea{width:100%;font:inherit;font-size:.85rem;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px}
+label.cb{display:inline-flex;gap:6px;align-items:center;margin:2px 10px 2px 0;font-size:.92rem}
+input[type=number]{width:5em;font:inherit;padding:4px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--line);padding:14px 0}
+.res>.ans{border-left:2px dashed var(--line);padding-left:16px}
+.res .qtext{font-size:1rem;margin:4px 0 8px}.res .opt{margin:3px 0;font-size:.95rem}
+.res .mark{font-size:1.1rem;font-weight:800}
+@media (max-width:640px){.res{grid-template-columns:1fr}.res>.ans{border-left:0;padding-left:0;border-top:2px dashed var(--line);padding-top:10px}}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-top:18px;align-items:flex-end;flex-wrap:wrap}
+.tabs [role=tab]{border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;background:none;color:var(--mut)}
+.tabs [role=tab][aria-selected=true]{border-color:var(--line);background:var(--card);color:var(--fg);font-weight:700;margin-bottom:-1px}
+.tabs .dl{margin-left:auto;margin-bottom:6px}
+h3.dom{margin:18px 0 0;font-size:1rem}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<main id="app"><p class="mut">문제은행을 불러오는 중…</p></main>
+<script src="xlsx.js"></script>
+<script src="banks/manifest.js"></script>
+<script>
+"use strict";
+// 분야 이름과 모의고사 160문항 배분 — ASQ CQE Body of Knowledge(2022) 분야별 문항 수(합계 160)
+const DOM = {
+  MGT:["경영·리더십",18], QS:["품질시스템",16], DES:["제품·공정·서비스 설계",23], CTL:["제품·공정 관리",25],
+  CI:["지속적 개선",27], QM:["정량적 방법·도구",36], RSK:["리스크 관리",15]
+};
+const EXAM_N = 160, EXAM_MIN = 300, PASS = 73;
+const $app = document.getElementById("app");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// localStorage는 비공개 창 등에서 막힐 수 있어 항상 try/catch
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} }
+};
+let STATS = store.get("cqe_stats", {});   // id -> {n:시도, w:오답수, last:마지막 정답여부, t:시각}
+let REVIEW = store.get("cqe_review", []); // 오류 의심 문항 ID
+let BANK = [], BYID = {}, S = null;        // S = 진행 중인 세션
+
+// ---------- 문제은행 로드 (file:// 에서도 되도록 script 태그로) ----------
+function loadBanks() {
+  const files = window.CQE_BANK_FILES || [];
+  let i = 0, failed = [];
+  const next = () => {
+    if (i >= files.length) return done();
+    const f = files[i++], s = document.createElement("script");
+    s.src = "banks/" + f; s.onload = next; s.onerror = () => { failed.push(f); next(); };
+    document.body.appendChild(s);
+  };
+  const done = () => {
+    BANK = (window.CQE_BANK || []).filter(q => DOM[q.d] && Array.isArray(q.c) && q.c.length === 4);
+    BANK.forEach(q => BYID[q.id] = q);
+    window.LOAD_FAILED = failed;
+    S = store.get("cqe_session", null);
+    if (S && !S.items.every(it => BYID[it.id])) S = null; // 문제 파일이 바뀌어 복원 불가
+    home();
+  };
+  next();
+}
+
+// ---------- 출제: 안 푼 문제 → 틀린 문제 → 오래전에 맞힌 문제 순 ----------
+function tier(id) { const s = STATS[id]; return !s ? 0 : s.last ? 2 : 1; }
+function prioritized(pool) {
+  return shuffle(pool).sort((a, b) => tier(a.id) - tier(b.id) || (tier(a.id) === 2 ? (STATS[a.id].t - STATS[b.id].t) : 0));
+}
+function makeItem(q) { return { id: q.id, order: shuffle([0,1,2,3]) }; }
+function resolve(it) { const q = BYID[it.id]; return { ...q, c: it.order.map(i => q.c[i]), a: it.order.indexOf(q.a) }; }
+
+function buildExam() {
+  const picked = new Set(), out = [];
+  for (const [d, [, n]] of Object.entries(DOM)) {
+    let want = n;
+    prioritized(BANK.filter(q => q.d === d)).slice(0, want).forEach(q => { picked.add(q.id); out.push(q); });
+  }
+  // 분야 문항이 부족하면 남은 문제에서 채움
+  if (out.length < EXAM_N) prioritized(BANK.filter(q => !picked.has(q.id))).slice(0, EXAM_N - out.length).forEach(q => out.push(q));
+  return shuffle(out);
+}
+
+function start(mode, opts = {}) {
+  let qs;
+  if (mode === "exam") qs = buildExam();
+  else if (mode === "practice") qs = prioritized(BANK.filter(q => opts.domains.includes(q.d))).slice(0, opts.n);
+  else if (mode === "wrong") qs = shuffle(BANK.filter(q => tier(q.id) === 1));
+  if (!qs.length) return alert("해당하는 문제가 없습니다.");
+  S = { mode, items: qs.map(makeItem), ans: qs.map(() => null), flag: qs.map(() => false), checked: qs.map(() => false),
+        cur: 0, start: Date.now(), limit: mode === "exam" ? EXAM_MIN * 60000 : 0, done: false };
+  save(); question();
+}
+const save = () => store.set("cqe_session", S);
+const exam = () => S.mode === "exam";
+
+function record(it, correct) {
+  const s = STATS[it.id] || { n: 0, w: 0 };
+  s.n++; if (!correct) s.w++; s.last = correct; s.t = Date.now();
+  STATS[it.id] = s; store.set("cqe_stats", STATS);
+}
+
+// ---------- 화면: 홈 ----------
+function home() {
+  stopTimer();
+  const rows = Object.entries(DOM).map(([d, [name]]) => {
+    const qs = BANK.filter(q => q.d === d), seen = qs.filter(q => STATS[q.id]);
+    const n = seen.reduce((a, q) => a + STATS[q.id].n, 0), w = seen.reduce((a, q) => a + STATS[q.id].w, 0);
+    return `<tr><td>${name} <span class="tag">${d}</span></td><td>${qs.length}</td><td>${qs.length - seen.length}</td><td>${qs.filter(q => tier(q.id) === 1).length}</td><td>${n ? Math.round((n - w) / n * 100) + "%" : "-"}</td></tr>`;
+  }).join("");
+  const unseen = BANK.filter(q => !STATS[q.id]).length, wrongN = BANK.filter(q => tier(q.id) === 1).length;
+  const resume = S && !S.done ? `<div class="card row" style="justify-content:space-between"><span><b>진행 중인 ${modeName(S.mode)}</b> · ${S.ans.filter(a => a !== null).length}/${S.items.length} 응답</span><span class="row"><button class="pri" onclick="question()">이어서 풀기</button><button onclick="if(confirm('진행 중인 시험을 버릴까요?')){S=null;store.del('cqe_session');home()}">버리기</button></span></div>` : "";
+  $app.innerHTML = `
+    <h1>CQE 모의시험</h1>
+    <p class="mut">ASQ Certified Quality Engineer · 문제은행 ${BANK.length}문항 · 안 푼 문항 ${unseen}개</p>
+    ${window.LOAD_FAILED.length ? `<div class="card fail">불러오지 못한 문제 파일: ${esc(LOAD_FAILED.join(", "))}</div>` : ""}
+    ${resume}
+    <div class="grid">
+      <div class="card mode"><h3>모의고사</h3><p class="mut">${EXAM_N}문항 · ${EXAM_MIN}분 · 끝난 뒤 채점. 안 푼 문제와 틀린 문제를 먼저 출제해요.</p><button class="pri" onclick="startExam()">시작</button></div>
+      <div class="card mode"><h3>오답 복습</h3><p class="mut">마지막에 틀린 문제 ${wrongN}개. 바로 정답과 해설을 보여 줘요.</p><button onclick="start('wrong')" ${wrongN ? "" : "disabled"}>시작</button></div>
+    </div>
+    <div class="card"><h3 style="margin:0 0 6px">분야 연습</h3>
+      <div>${Object.entries(DOM).map(([d, [name]]) => `<label class="cb"><input type="checkbox" name="dom" value="${d}" checked>${name}</label>`).join("")}</div>
+      <div class="row" style="margin-top:8px"><label>문항 수 <input type="number" id="pn" value="20" min="1" max="300"></label>
+      <button onclick="startPractice()">시작</button><button onclick="document.querySelectorAll('[name=dom]').forEach(c=>c.checked=!c.checked)">선택 반전</button></div></div>
+    <h2>분야별 현황</h2>
+    <div class="card" style="overflow-x:auto"><table><tr><th>분야</th><th>문항</th><th>안 푼</th><th>오답</th><th>정답률</th></tr>${rows}</table></div>
+    <h2>오류 의심 문항 (${REVIEW.length})</h2>
+    <div class="card"><p class="mut" style="margin-top:0">풀다가 정답이나 해설이 이상하면 <b>⚑ 오류 의심</b>을 눌러 두세요. 아래 목록을 Claude에게 보내면 확인하고 고쳐요.</p>
+      <textarea rows="3" readonly>${esc(REVIEW.join(", "))}</textarea>
+      <div class="row" style="margin-top:8px"><button onclick="if(confirm('오류 의심 목록을 비울까요?')){REVIEW=[];store.set('cqe_review',REVIEW);home()}" ${REVIEW.length ? "" : "disabled"}>목록 비우기</button>
+      <button onclick="if(confirm('풀이 기록(안 푼/오답/정답률)을 모두 지울까요?')){STATS={};store.set('cqe_stats',STATS);home()}">풀이 기록 초기화</button></div></div>
+    <p class="mut" style="font-size:.85rem">문제는 ASQ 공식 기출이 아니라 출제 범위(Body of Knowledge)와 시험 유형에 맞춰 새로 만든 연습문제입니다. 합격선 ${PASS}%는 참고용이에요(실제 시험은 750점 만점에 550점). 풀이 기록은 이 브라우저에만 저장돼요.</p>`;
+}
+const modeName = m => ({ exam: "모의고사", practice: "분야 연습", wrong: "오답 복습" })[m];
+function startExam() { if (S && !S.done && !confirm("진행 중인 시험이 있어요. 새로 시작할까요?")) return; start("exam"); }
+function startPractice() {
+  const domains = [...document.querySelectorAll("[name=dom]:checked")].map(c => c.value);
+  const n = Math.max(1, Math.min(300, +document.getElementById("pn").value || 20));
+  if (!domains.length) return alert("분야를 하나 이상 고르세요.");
+  start("practice", { domains, n });
+}
+
+// ---------- 화면: 문제 ----------
+let timerId = null;
+function stopTimer() { clearInterval(timerId); timerId = null; }
+function tick() {
+  const el = document.getElementById("timer"); if (!el || !S.limit) return;
+  const left = S.start + S.limit - Date.now();
+  if (left <= 0) { stopTimer(); alert("시험 시간이 끝났습니다. 자동으로 제출해요."); return submit(true); }
+  const m = Math.floor(left / 60000), s = Math.floor(left / 1000) % 60;
+  el.textContent = `${m}:${String(s).padStart(2, "0")}`; el.classList.toggle("low", left < 10 * 60000);
+}
+
+function question() {
+  const i = S.cur, it = S.items[i], q = resolve(it), ans = S.ans[i], chk = S.checked[i];
+  const answered = S.ans.filter(a => a !== null).length;
+  const cls = k => !exam() && chk ? (k === q.a ? "ok" : k === ans ? "bad" : "") : (k === ans ? "sel" : "");
+  $app.innerHTML = `
+    <div class="bar"><span class="row"><button onclick="home()">홈</button><b>${modeName(S.mode)}</b><span class="mut">${i + 1} / ${S.items.length} · 응답 ${answered}</span></span>
+      <span class="row">${S.limit ? `<span class="timer" id="timer"></span>` : ""}${exam() ? `<button class="pri" onclick="submit()">제출</button>` : `<button onclick="submit()">끝내기</button>`}</span></div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><span><span class="tag">${DOM[q.d][0]}</span>${q.k ? ` <span class="tag">기출 유형</span>` : ""}</span>${exam() ? `<button onclick="toggleFlag()" style="color:var(--flag)">${S.flag[i] ? "★ 표시됨" : "☆ 나중에 보기"}</button>` : ""}</div>
+      <p class="qtext">${esc(q.q)}</p>
+      ${q.c.map((c, k) => `<button class="ch ${cls(k)}" onclick="choose(${k})" ${!exam() && chk ? "disabled" : ""}><span class="k">${"ABCD"[k]}</span><span>${esc(c)}</span></button>`).join("")}
+      ${!exam() && chk ? explain(q, ans === q.a) : ""}
+    </div>
+    <div class="row" style="justify-content:space-between">
+      <button onclick="go(-1)" ${i ? "" : "disabled"}>← 이전</button>
+      ${!exam() && !chk ? `<button class="pri" onclick="check()" ${ans === null ? "disabled" : ""}>정답 확인</button>` : ""}
+      <button onclick="go(1)" ${i < S.items.length - 1 ? "" : "disabled"}>다음 →</button></div>
+    ${exam() ? `<div class="nav">${S.items.map((_, k) => `<button class="${S.ans[k] !== null ? "ans" : ""} ${k === i ? "cur" : ""} ${S.flag[k] ? "fl" : ""}" onclick="jump(${k})">${S.flag[k] ? "★" : ""}${k + 1}</button>`).join("")}</div>
+      <p class="mut" style="font-size:.85rem">키보드: 1~4 또는 A~D 선택 · ←/→ 이동 · F 나중에 보기</p>` : `<p class="mut" style="font-size:.85rem">키보드: 1~4 또는 A~D 선택 · Enter 정답 확인/다음 · ←/→ 이동</p>`}`;
+  if (S.limit && !timerId) timerId = setInterval(tick, 1000);
+  tick();
+}
+function explain(q, ok) {
+  const flagged = REVIEW.includes(q.id);
+  return `<div class="exp"><b class="${ok ? "pass" : "fail"}">${ok ? "정답" : "오답"}</b> · 정답 ${"ABCD"[q.a]}<br>${esc(q.x || "")}
+    ${q.r ? `<div class="mut" style="font-size:.85rem">근거: ${esc(q.r)}</div>` : ""}
+    <div style="margin-top:6px"><button onclick="toggleReview('${q.id}', this)" style="font-size:.85rem">${flagged ? "⚑ 오류 의심 표시됨" : "⚑ 오류 의심"}</button> <span class="mut" style="font-size:.8rem">${q.id}</span></div></div>`;
+}
+function toggleReview(id, btn) {
+  REVIEW = REVIEW.includes(id) ? REVIEW.filter(x => x !== id) : REVIEW.concat(id);
+  store.set("cqe_review", REVIEW); btn.textContent = REVIEW.includes(id) ? "⚑ 오류 의심 표시됨" : "⚑ 오류 의심";
+}
+function choose(k) { if (!exam() && S.checked[S.cur]) return; S.ans[S.cur] = k; save(); question(); }
+function check() {
+  const i = S.cur; if (S.ans[i] === null || S.checked[i]) return;
+  S.checked[i] = true; const q = resolve(S.items[i]); record(S.items[i], S.ans[i] === q.a); save(); question();
+}
+function go(d) { const n = S.cur + d; if (n >= 0 && n < S.items.length) { S.cur = n; save(); question(); window.scrollTo(0, 0); } }
+function jump(k) { S.cur = k; save(); question(); }
+function toggleFlag() { S.flag[S.cur] = !S.flag[S.cur]; save(); question(); }
+
+function submit(auto) {
+  if (exam() && !auto) {
+    const un = S.ans.filter(a => a === null).length, fl = S.flag.filter(Boolean).length;
+    if (!confirm(`제출할까요?${un ? `\n안 푼 문제 ${un}개` : ""}${fl ? `\n나중에 보기 표시 ${fl}개` : ""}`)) return;
+  }
+  stopTimer();
+  if (exam()) S.items.forEach((it, i) => record(it, S.ans[i] === resolve(it).a));
+  S.done = true; S.end = Date.now(); store.del("cqe_session");
+  results();
+}
+
+// ---------- 화면: 결과 ----------
+// 결과 데이터: 문제 번호(no)는 시험지 순서 그대로
+function resultData() {
+  const done = S.items.map((it, i) => ({ no: i + 1, q: resolve(it), ans: S.ans[i], used: exam() || S.checked[i] })).filter(r => r.used);
+  done.forEach(r => r.ok = r.ans === r.q.a);
+  const ok = done.filter(r => r.ok).length, pct = done.length ? Math.round(ok / done.length * 1000) / 10 : 0;
+  const byD = {};
+  done.forEach(r => { const b = byD[r.q.d] = byD[r.q.d] || [0, 0]; b[1]++; if (r.ok) b[0]++; });
+  const domains = Object.entries(byD).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]); // 정답률 낮은 순
+  return { done, ok, pct, domains, wrong: done.filter(r => !r.ok), mins: Math.round((S.end - S.start) / 60000) };
+}
+const L = k => k === null || k === undefined ? "-" : "ABCD"[k];
+
+// 왼쪽: 문제·선택지 / 오른쪽: 정답·해설 (반으로 접으면 정답이 가려지는 배치)
+function resRow(r) {
+  return `<div class="res"><div><span class="tag">${r.no}번 · ${DOM[r.q.d][0]}${r.q.k ? " · 기출 유형" : ""}</span><p class="qtext">${esc(r.q.q)}</p>
+      ${r.q.c.map((c, k) => `<div class="opt"><b>${"ABCD"[k]}.</b> ${esc(c)}</div>`).join("")}</div>
+    <div class="ans"><div class="mark ${r.ok ? "pass" : "fail"}">${r.ok ? "○ 정답" : r.ans === null ? "✕ 응답 안 함" : "✕ 오답"}</div>
+      <div>정답 <b>${L(r.q.a)}</b> · 내 답 <b>${L(r.ans)}</b></div>
+      <p style="margin:6px 0">${esc(r.q.x || "")}</p>${r.q.r ? `<div class="mut" style="font-size:.85rem">근거: ${esc(r.q.r)}</div>` : ""}
+      <div style="margin-top:6px"><button onclick="toggleReview('${r.q.id}', this)" style="font-size:.85rem">${REVIEW.includes(r.q.id) ? "⚑ 오류 의심 표시됨" : "⚑ 오류 의심"}</button> <span class="mut" style="font-size:.8rem">${r.q.id}</span></div></div></div>`;
+}
+
+let RTAB = "order";
+function results(tab) {
+  if (tab) RTAB = tab;
+  const R = resultData(), byOrder = RTAB === "order";
+  const tabBtn = (t, label) => `<button role="tab" aria-selected="${RTAB === t}" onclick="results('${t}')">${label}</button>`;
+  const body = byOrder
+    ? `<div class="card">${R.done.map(resRow).join("")}</div>`
+    : `<div class="card" style="overflow-x:auto"><table><tr><th>분야</th><th>정답</th><th>문항</th><th>정답률</th></tr>
+        ${R.domains.map(([d, [o, n]]) => `<tr><td>${DOM[d][0]}</td><td>${o}</td><td>${n}</td><td class="${o / n * 100 >= PASS ? "pass" : "fail"}">${Math.round(o / n * 100)}%</td></tr>`).join("")}</table>
+        <p class="mut" style="font-size:.85rem;margin-bottom:0">정답률이 낮은 분야부터 표시돼요.</p></div>
+       <h2>틀린 문제 (${R.wrong.length})</h2>
+       <div class="card">${R.wrong.length ? R.domains.map(([d]) => { const w = R.wrong.filter(r => r.q.d === d); return w.length ? `<h3 class="dom">${DOM[d][0]} (${w.length})</h3>${w.map(resRow).join("")}` : ""; }).join("") : "<p>모두 맞혔어요.</p>"}</div>`;
+  $app.innerHTML = `
+    <div class="bar"><b>${modeName(S.mode)} 결과</b><span class="row"><button onclick="home()">홈</button>${exam() ? `<button class="pri" onclick="startExam()">새 모의고사</button>` : ""}</span></div>
+    <div class="card"><div class="big ${R.pct >= PASS ? "pass" : "fail"}">${R.pct}%</div>
+      <div>${R.ok} / ${R.done.length} 정답${exam() ? ` · 기준 ${PASS}% ${R.pct >= PASS ? "<b class='pass'>합격선 통과</b>" : "<b class='fail'>합격선 미달</b>"} · ${R.mins}분 사용` : ""}</div></div>
+    <div class="tabs" role="tablist">${tabBtn("order", `번호순 전체 (${R.done.length})`)}${tabBtn("domain", "분야별")}
+      <button class="dl" onclick="downloadXlsx()">엑셀 다운로드</button></div>
+    ${body}`;
+  if (tab === undefined) window.scrollTo(0, 0);
+}
+
+// ---------- 엑셀 다운로드: 왼쪽 절반 문제·선택지, 오른쪽 절반 정답·해설 (A4 가로) ----------
+function downloadXlsx() {
+  const R = resultData(), X = XLSX_MINI.S, byOrder = RTAB === "order";
+  const date = new Date(S.end || Date.now()), ymd = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  const qSheet = (name, list) => ({
+    name, titles: true, cols: [6, 12, 62, 7, 7, 7, 59], // 왼쪽 80 / 오른쪽 80 → 가운데를 접으면 정답이 가려짐
+    rows: [[{ v: "번호", s: X.HEAD }, { v: "분야", s: X.HEAD }, { v: "문제 및 선택지", s: X.HEAD }, { v: "정답", s: X.HEAD_FOLD }, { v: "내 답", s: X.HEAD }, { v: "결과", s: X.HEAD }, { v: "해설", s: X.HEAD }],
+      ...list.map(r => [{ v: r.no, s: X.CENTER }, { v: DOM[r.q.d][0], s: X.CENTER },
+        { v: r.q.q + "\n\n" + r.q.c.map((c, k) => `${"ABCD"[k]}. ${c}`).join("\n"), s: X.TEXT },
+        { v: L(r.q.a), s: X.FOLD }, { v: L(r.ans), s: X.CENTER }, { v: r.ok ? "O" : "X", s: r.ok ? X.OK : X.BAD },
+        { v: (r.q.x || "") + (r.q.r ? `\n근거: ${r.q.r}` : "") + `\nID: ${r.q.id}`, s: X.TEXT }])]
+  });
+  const summary = name => ({
+    name, cols: [22, 10, 10, 10],
+    rows: [[{ v: "구분", s: X.HEAD }, { v: "정답", s: X.HEAD }, { v: "문항", s: X.HEAD }, { v: "정답률", s: X.HEAD }],
+      [{ v: `전체 (${modeName(S.mode)}, ${ymd})`, s: X.TEXT }, { v: R.ok, s: X.CENTER }, { v: R.done.length, s: X.CENTER }, { v: R.pct + "%", s: R.pct >= PASS ? X.OK : X.BAD }],
+      ...R.domains.map(([d, [o, n]]) => [{ v: DOM[d][0], s: X.TEXT }, { v: o, s: X.CENTER }, { v: n, s: X.CENTER }, { v: Math.round(o / n * 100) + "%", s: o / n * 100 >= PASS ? X.OK : X.BAD }]),
+      [], [{ v: `합격 기준 ${PASS}%${exam() ? ` · ${R.mins}분 사용` : ""}` }]]
+  });
+  const wrongByDomain = R.domains.flatMap(([d]) => R.wrong.filter(r => r.q.d === d));
+  const sheets = byOrder ? [qSheet("번호순 결과", R.done), summary("요약")] : [summary("분야별 요약"), qSheet("틀린 문제(분야순)", wrongByDomain)];
+  const blob = new Blob([XLSX_MINI.buildXlsx(sheets)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = `CQE_결과_${byOrder ? "번호순" : "분야별"}_${ymd}.xlsx`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+document.addEventListener("keydown", e => {
+  if (!S || S.done || !document.querySelector(".qtext") || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  const k = e.key.toLowerCase(), idx = "1234".indexOf(k) >= 0 ? "1234".indexOf(k) : "abcd".indexOf(k);
+  if (idx >= 0 && k.length === 1) choose(idx);
+  else if (e.key === "ArrowLeft") go(-1);
+  else if (e.key === "ArrowRight") go(1);
+  else if (k === "f" && exam()) toggleFlag();
+  else if (e.key === "Enter" && !exam()) { e.preventDefault(); S.checked[S.cur] ? go(1) : check(); }
+});
+
+loadBanks();
+</script>
+</body>
+</html>
