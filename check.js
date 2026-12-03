@@ -16,5 +16,9 @@ for (const q of bank) {
   byD[q.d] = (byD[q.d] || 0) + 1;
 }
 console.log(`문제은행 ${bank.length}문항`, byD, "정답 위치 분포", aDist);
+// 정답이 유독 긴 보기면 길이로 짐작할 수 있음: 우연이면 25% 안팎
+const longest = bank.filter(q => Array.isArray(q.c) && q.c.every((c, i) => i === q.a || c.length < q.c[q.a].length)).length;
+console.log(`정답이 가장 긴 보기인 문항 ${longest}/${bank.length}`);
+console.log("분야별 마지막 ID", Object.fromEntries(Object.keys(byD).map(d => [d, bank.filter(q => q.d === d).map(q => q.id).sort().pop()])));
 if (bad.length) { console.log(bad.join("\n")); process.exit(1); }
 console.log("문제은행 OK");
