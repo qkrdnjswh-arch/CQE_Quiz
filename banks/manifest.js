@@ -6,5 +6,6 @@ window.CQE_BANK_FILES = [
   "bank01_CTL.js",
   "bank01_CI.js",
   "bank01_QM.js",
-  "bank01_RSK.js"
+  "bank01_RSK.js",
+  "refill_20261204.js"
 ];
