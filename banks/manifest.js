@@ -9,5 +9,6 @@ window.CQE_BANK_FILES = [
   "bank01_RSK.js",
   "refill_20261204.js",
   "refill_20261205.js",
-  "refill_20261206.js"
+  "refill_20261206.js",
+  "refill_20261207.js"
 ];
