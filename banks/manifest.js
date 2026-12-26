@@ -28,5 +28,6 @@ window.CQE_BANK_FILES = [
   "refill_20261222.js",
   "refill_20261223.js",
   "refill_20261224.js",
-  "refill_20261225.js"
+  "refill_20261225.js",
+  "refill_20261226.js"
 ];
